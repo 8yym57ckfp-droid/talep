@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EC PAY · Çekim Sandbox</title>
+<style>
+:root{color-scheme:dark;--bg:#090d19;--panel:#111a2b;--line:#293650;--muted:#9aa9c2;--purple:#8b5cf6;--cyan:#35c5d5}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 12% 0%,#1c1640 0,transparent 34%),var(--bg);color:#edf2ff;font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:980px;margin:36px auto;padding:0 18px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px}
+.brand{font-weight:800;letter-spacing:.08em}.pill{border:1px solid #267a67;background:#10352f;color:#8cf0d0;padding:6px 10px;border-radius:999px;font-size:12px;font-weight:700}
+h1{font-size:clamp(26px,5vw,38px);margin:0 0 8px}.sub{color:var(--muted);margin:0 0 24px}
+.notice{border:1px solid #8b6b2b;background:#332813;color:#ffe2a0;padding:12px 14px;border-radius:12px;margin-bottom:18px;line-height:1.5}
+.layout{display:grid;grid-template-columns: minmax(0,1fr) minmax(0,1fr);gap:16px}.card{background:linear-gradient(145deg,#151f33,#0f1728);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 14px 40px #0003}
+h2{font-size:18px;margin:0 0 16px}.field{margin:0 0 13px}label{display:block;color:#bdc9dc;font-size:13px;margin:0 0 6px}
+input{width:100%;background:#090f1d;color:#f4f6ff;border:1px solid #3b315f;border-radius:9px;padding:12px;font:inherit;outline:none}
+input:focus{border-color:var(--purple);box-shadow:0 0 0 3px #8b5cf633}
+button{border:0;border-radius:10px;padding:12px 16px;font-weight:750;font-size:14px;cursor:pointer;background:linear-gradient(90deg,#7c3aed,#a855f7);color:white}
+button:hover{filter:brightness(1.08)}button:focus-visible{outline:3px solid #c4b5fd;outline-offset:2px}
+.full{width:100%;margin-top:4px}.muted{color:var(--muted);font-size:12px;line-height:1.5}
+.result{margin-top:14px;padding:12px;border-radius:10px;background:#0a2c27;border:1px solid #1d6a59;color:#a7f3d0;display:none;overflow-wrap:anywhere}
+.empty{color:var(--muted);font-size:14px;padding:14px 0}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:10px 7px;border-bottom:1px solid var(--line);vertical-align:top}th{color:#9eacc4;font-weight:600}
+.status{color:#fcd34d}.foot{margin-top:16px;color:#8291aa;font-size:12px}
+@media(max-width:720px){.layout{grid-template-columns:1fr}.top{align-items:flex-start;flex-direction:column}}
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><div class="brand">EC PAY <span style="color:#9b7bff">/ TEST</span></div><span class="pill">SANDBOX · SAHTE KAYIT</span></div>
+  <h1>Çekim talebi test formu</h1>
+  <p class="sub">Yalnızca arayüz ve talep akışı testi. Gerçek ödeme veya banka işlemi yapılmaz.</p>
+  <div class="notice"><strong>Önemli:</strong> Gerçek IBAN, gerçek kişisel bilgi veya gerçek API anahtarı girmeyin. Bu sayfa talepleri yalnızca açık olduğu tarayıcı oturumunda sahte kayıt olarak gösterir; EC PAY sunucusuna gönderim yapmaz.</div>
+  <div class="layout">
+    <section class="card">
+      <h2>Test kullanıcısı ve çekim bilgileri</h2>
+      <form id="withdrawForm">
+        <div class="field"><label for="firstName">İsim</label><input id="firstName" maxlength="40" placeholder="Örn. Test" required></div>
+        <div class="field"><label for="lastName">Soy isim</label><input id="lastName" maxlength="40" placeholder="Örn. Kullanıcı" required></div>
+        <div class="field"><label for="username">Kullanıcı adı</label><input id="username" maxlength="40" placeholder="test_kullanici" required></div>
+        <div class="field"><label for="amount">Çekim tutarı (test)</label><input id="amount" type="number" min="1" max="100000" step="0.01" placeholder="100.00" required></div>
+        <div class="field"><label for="iban">Sahte IBAN / test referansı</label><input id="iban" maxlength="34" placeholder="TR00TEST000000000000000000" required></div>
+        <button class="full" type="submit">Sahte çekim talebi oluştur</button>
+      </form>
+      <div class="result" id="result" role="status" aria-live="polite"></div>
+      <p class="muted">Gönder düğmesi sadece yerel demo kaydı üretir. Bu prototipte API çağrısı, para transferi, bakiye hareketi veya gerçek IBAN doğrulaması yoktur.</p>
+    </section>
+    <section class="card">
+      <h2>Oturum içi test kayıtları</h2>
+      <div id="records" class="empty">Henüz sahte çekim talebi oluşturulmadı.</div>
+      <p class="muted">Sayfa yenilenince kayıtlar silinir. Bu davranış test verilerinin kalıcı tutulmaması içindir.</p>
+    </section>
+  </div>
+  <p class="foot">EC PAY Sandbox UI · Demo only · API bağlantısı etkin değil</p>
+</main>
+<script>
+const form=document.getElementById('withdrawForm');
+const result=document.getElementById('result');
+const records=document.getElementById('records');
+const items=[];
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function render(){
+ if(!items.length){records.className='empty';records.textContent='Henüz sahte çekim talebi oluşturulmadı.';return;}
+ records.className='';
+ records.innerHTML='<table><thead><tr><th>Referans</th><th>Kullanıcı</th><th>Tutar</th><th>Durum</th></tr></thead><tbody>'+
+ items.map(x=>`<tr><td>${escapeHtml(x.ref)}</td><td>${escapeHtml(x.user)}</td><td>${escapeHtml(x.amount)} ₺</td><td class="status">Sandbox · Beklemede</td></tr>`).join('')+
+ '</tbody></table>';
+}
+form.addEventListener('submit',e=>{
+ e.preventDefault();
+ const first=document.getElementById('firstName').value.trim();
+ const last=document.getElementById('lastName').value.trim();
+ const username=document.getElementById('username').value.trim();
+ const amount=Number(document.getElementById('amount').value);
+ const iban=document.getElementById('iban').value.trim();
+ if(!first||!last||!username||!iban||!Number.isFinite(amount)||amount<=0){return;}
+ const ref='TEST-WD-'+Date.now().toString(36).toUpperCase();
+ items.unshift({ref,user:username,amount:amount.toFixed(2)});
+ render();
+ result.style.display='block';
+ result.textContent=`Sahte talep oluşturuldu. Referans: ${ref}. Gerçek API'ye veya bankaya gönderilmedi. Test IBAN alanı: ${iban}`;
+ form.reset();
+});
+</script>
+</body>
+</html>
