@@ -7,6 +7,22 @@ const PORT = Number(process.env.PORT || 10000);
 const PANEL_BASE = String(process.env.EC_PAY_API_BASE_URL || '').trim().replace(/\/+$/, '');
 const SANDBOX_KEY = String(process.env.EC_PAY_SANDBOX_API_KEY || '').trim();
 const MAX_BODY = 10 * 1024;
+const requestCounts = new Map();
+function overLimit(req) {
+  const forwarded = String(req.headers['x-forwarded-for'] || '');
+  const ip = (forwarded.split(',').pop() || req.socket.remoteAddress || 'unknown').trim();
+  const now = Date.now();
+  const bucket = requestCounts.get(ip);
+  if (!bucket || now - bucket.startedAt >= 60000) {
+    requestCounts.set(ip, { startedAt: now, count: 1 });
+    if (requestCounts.size > 5000) {
+      for (const [key, value] of requestCounts) if (now - value.startedAt >= 60000) requestCounts.delete(key);
+    }
+    return false;
+  }
+  bucket.count += 1;
+  return bucket.count > 30;
+}
 
 function send(res, status, payload) {
   const body = JSON.stringify(payload);
@@ -66,6 +82,7 @@ const server = http.createServer(async (req, res) => {
 
   const create = url.pathname.match(/^\/api\/sandbox\/(deposits|withdrawals)$/);
   if (create && req.method === 'POST') {
+    if (overLimit(req)) return send(res, 429, { error: 'rate_limit_exceeded', message: 'Test istek sınırına ulaşıldı. Bir dakika sonra tekrar deneyin.' });
     try {
       const body = await readJson(req);
       const reference = String(body.reference || '').trim();
