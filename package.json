@@ -1,0 +1,12 @@
+{
+  "name": "ecpay-partner-sandbox-site",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Partner site for EC PAY synthetic sandbox API tests",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
