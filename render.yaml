@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: ecpay-partner-sandbox-site
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: EC_PAY_API_BASE_URL
+        sync: false
+      - key: EC_PAY_SANDBOX_API_KEY
+        sync: false
